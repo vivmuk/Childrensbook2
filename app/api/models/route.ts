@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
   const { userApiKey } = await request.json().catch(() => ({}))
   const apiKey = resolveApiKey(userApiKey)
   const models = await listModels('image', apiKey)
-  const automatic = apiKey ? await resolveDefaultImageModel(apiKey) : 'grok-imagine-image'
+  const automatic = apiKey ? await resolveDefaultImageModel(apiKey) : 'muse-image-2'
   return NextResponse.json({
     automatic,
     models: models

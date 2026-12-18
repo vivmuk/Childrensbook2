@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserBooksFromSQLite, getFavoritesFromSQLite } from '@/lib/sqlite-storage'
 
-const LOCAL_USER_ID = 'local-user'
+import { visitor } from '@/lib/credits'
+
+export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
   try {
-    const books = await getUserBooksFromSQLite(LOCAL_USER_ID)
-    const favorites = await getFavoritesFromSQLite(LOCAL_USER_ID)
+    const books = await getUserBooksFromSQLite(visitor(request))
+    const favorites = await getFavoritesFromSQLite(visitor(request))
     return NextResponse.json({ books, favorites })
   } catch (error: any) {
     console.error('Error fetching library:', error)

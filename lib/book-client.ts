@@ -30,6 +30,7 @@ export interface ClientBook {
   audioUrl?: string
   songUrl?: string
   narratorVoice?: string
+  canEdit?: boolean
   isSample?: boolean
   meta?: {
     heroImage?: string

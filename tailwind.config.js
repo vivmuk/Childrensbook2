@@ -9,19 +9,19 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        /* ── Cosy Night-Light ──
+        /* ── Imagination Station ──
            The world, in tokens. Ground tones, one cream reading surface,
            one amber accent. Nothing neon. */
-        'kq-ink': '#14122A',
-        'kq-navy': '#1B1D3A',
-        'kq-navy-mid': '#232247',
-        'kq-plum': '#3A2340',
-        'kq-plum-soft': '#4A2E4E',
-        'kq-card': '#232044',
-        'kq-cream': '#F6E7C9',
+        'kq-ink': '#081929',
+        'kq-navy': '#0b2031',
+        'kq-navy-mid': '#143143',
+        'kq-plum': '#102c3d',
+        'kq-plum-soft': '#194251',
+        'kq-card': '#173448',
+        'kq-cream': '#fff3d5',
         'kq-cream-dim': '#E8D6B2',
-        'kq-text': '#F4F2EC',
-        'kq-dim': '#A9A5CC',
+        'kq-text': '#fff7e7',
+        'kq-dim': '#b4cbd2',
         'kq-line': 'rgba(244,242,236,0.14)',
         /* Faint hairline used for panels inside panels. It was referenced by a
            handful of screens while never existing as a Tailwind colour, so
@@ -30,26 +30,26 @@ module.exports = {
         'kq-line-soft': 'rgba(244,242,236,0.07)',
 
         /* The single accent, used once per screen */
-        'kq-amber': '#E0A046',
-        'kq-amber-dark': '#B87C2E',
+        'kq-amber': '#ffca43',
+        'kq-amber-dark': '#db8d25',
         'kq-amber-ink': '#241A12',
 
         /* Legacy accent names, remapped into the night so any older class
            renders muted rather than neon. */
-        'kq-electric': '#E0A046',
+        'kq-electric': '#ffca43',
         'kq-coral': '#C97A6B',
         'kq-mint': '#6FA894',
         'kq-sky': '#8FA6D8',
         'kq-purple': '#9B7BC4',
 
         /* Older page colours, kept so untouched screens still compile */
-        primary: '#E0A046',
-        'background-light': '#F6E7C9',
-        'background-dark': '#14122A',
-        'sunny-yellow': '#E0A046',
+        primary: '#ffca43',
+        'background-light': '#fff3d5',
+        'background-dark': '#081929',
+        'sunny-yellow': '#ffca43',
         coral: '#C97A6B',
-        'dark-navy': '#1B1D3A',
-        'soft-cream': '#F6E7C9',
+        'dark-navy': '#0b2031',
+        'soft-cream': '#fff3d5',
         'sky-blue': '#8FA6D8',
       },
       fontFamily: {

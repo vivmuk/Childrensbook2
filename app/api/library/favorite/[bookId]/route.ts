@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { toggleFavoriteInSQLite } from '@/lib/sqlite-storage'
 
-const LOCAL_USER_ID = 'local-user'
+import { visitor } from '@/lib/credits'
 
 export async function POST(
   request: NextRequest,
@@ -9,7 +9,7 @@ export async function POST(
 ) {
   try {
     const bookId = params.bookId
-    const isFavorite = await toggleFavoriteInSQLite(LOCAL_USER_ID, bookId)
+    const isFavorite = await toggleFavoriteInSQLite(visitor(request), bookId)
     return NextResponse.json({ isFavorite })
   } catch (error: any) {
     console.error('Error toggling favorite:', error)

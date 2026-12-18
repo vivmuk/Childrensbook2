@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Icon } from '@/components/Icons'
-import BottomBar from '@/components/BottomBar'
+import {StationNav} from '@/components/StationNav'
 
 interface StoredBook {
   id: string
@@ -64,33 +64,10 @@ export default function LibraryPage() {
     : books
 
   return (
-    <div className="kq-ground kq-stars-bg kq-has-tabbar relative min-h-[100dvh] w-full overflow-x-hidden">
+    <div className="kq-ground kq-stars-bg  relative min-h-[100dvh] w-full overflow-x-hidden">
       <div className="relative z-10 flex min-h-[100dvh] flex-col">
-        {/* Top bar: the two ways back, the shelf name, and the one amber action.
-            Nothing else stands above the covers. */}
-        <div className="kq-top-bar">
-          <div className="flex shrink-0 items-center gap-2">
-            <button onClick={() => router.push('/')} className="kq-icon-btn" title="Home" aria-label="Home">
-              <Icon name="home" size={18} />
-            </button>
-          </div>
-          <span className="font-display min-w-0 flex-1 truncate px-3 text-center text-lg text-kq-text">
-            My bookshelf
-          </span>
-          {/* The single amber action. With a shelf full of books it is this
-              compact pill; with an empty shelf the invitation in the middle of
-              the screen is the action instead, so this one steps aside rather
-              than saying the same thing twice. */}
-          {books.length > 0 && (
-            <button
-              onClick={() => router.push('/generate')}
-              className="kq-btn-primary shrink-0 !w-auto !px-3.5 !py-2 !text-sm"
-            >
-              Make a story
-            </button>
-          )}
-        </div>
-
+        <StationNav/>
+        <h1 className="station-title text-center mt-9">My bookshelf</h1>
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 lg:max-w-6xl">
           <section aria-label="Your shelf">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
@@ -253,7 +230,7 @@ export default function LibraryPage() {
         </footer>
       </div>
 
-      <BottomBar active="shelf" />
+
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import {visitor} from '@/lib/credits'
 import { NextRequest, NextResponse } from 'next/server'
 import { getBook } from '@/lib/storage'
 import {
@@ -43,6 +44,7 @@ export async function POST(request: NextRequest, { params }: { params: { bookId:
     const book = await getBook(params.bookId)
     if (!book) return NextResponse.json({ error: 'Book not found' }, { status: 404 })
 
+    if(book.ownerId!==visitor(request))return NextResponse.json({error:'Only the creator can edit this book.'},{status:403})
     const meta = book.meta || {}
     const style = book.illustrationStyle
     const language = meta.language || 'English'
@@ -79,7 +81,7 @@ export async function POST(request: NextRequest, { params }: { params: { bookId:
       }
       const img = await generateImage(apiKey, {
         prompt: buildIllustrationPrompt({ style, scene, shot, characters: heroLock || undefined, palette: meta.visualBible?.colorPalette }),
-        model: meta.imageModel || (await resolveDefaultImageModel(apiKey)),
+        model: await resolveDefaultImageModel(apiKey),
         width: 1248,
         height: 832,
       })

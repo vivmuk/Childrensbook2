@@ -26,12 +26,20 @@ export default function GeneratingPage() {
     const checkStatus = async () => {
       try {
         const res = await fetch(`/api/book-status/${bookId}`)
-        if (!res.ok) return
+        if(res.status===404)setErrorMsg('This draft is no longer available. Please return to the station.')
+        if(!res.ok)return
         const data = await res.json()
 
         if (data.status === 'completed') {
+          try{
+            if(sessionStorage.getItem('kq-painting')===bookId){sessionStorage.removeItem('kq-book-draft');sessionStorage.removeItem('kq-painting')}
+            const key='kinderquill_my_books'
+            const old=JSON.parse(localStorage.getItem(key)||'[]').filter((b:any)=>b.id!==bookId)
+            const {title,ageRange,illustrationStyle,createdAt}=data
+            localStorage.setItem(key,JSON.stringify([{id:bookId,title,ageRange,illustrationStyle,createdAt,titlePageImage:'/api/book-image/'+bookId+'/title'},...old].slice(0,100)))
+          }catch{}
           magicShower()
-          router.push(`/book/${bookId}`)
+          router.replace(`/book/${bookId}`)
         } else if (data.status === 'generating') {
           setProgress(Math.min(95, data.progress || 0))
         } else if (data.status === 'error') {
@@ -42,6 +50,7 @@ export default function GeneratingPage() {
       }
     }
 
+    checkStatus()
     const interval = setInterval(checkStatus, 2000)
     return () => clearInterval(interval)
   }, [bookId, router])

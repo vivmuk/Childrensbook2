@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing image or prompt' }, { status: 400 })
     }
 
-    const apiKey = userApiKey || process.env.VENICE_API_KEY
+    const apiKey = userApiKey
     if (!apiKey) {
       return NextResponse.json(
         { error: 'No Venice API key available. Please provide your Venice AI API key.' },
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     const proto = request.headers.get('x-forwarded-proto') || 'https'
     const imageUrl = `${proto}://${host}/api/temp-image/${tempId}`
 
-    const videoModel = 'grok-imagine-image-to-video'
+    const videoModel = 'muse-video-2-image-to-video'
 
     const queueRes = await fetch('https://api.venice.ai/api/v1/video/queue', {
       method: 'POST',

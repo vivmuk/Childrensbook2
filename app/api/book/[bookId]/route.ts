@@ -1,3 +1,4 @@
+import {visitor} from '@/lib/credits'
 import { NextRequest, NextResponse } from 'next/server'
 import { getBook, setBook } from '@/lib/storage'
 
@@ -20,8 +21,10 @@ export async function GET(
     }
 
     // Return book without internal status
-    const { status, ...bookData } = book
-    return NextResponse.json(bookData)
+    const { status,ownerId,prompts,meta, ...bookData } = book
+    const canEdit= !!ownerId && ownerId === visitor(request)
+    const publicMeta={dedication:meta?.dedication,author:meta?.author,language:meta?.language,songs:meta?.songs,narration:meta?.narration,coverNarration:meta?.coverNarration}
+    return NextResponse.json({...bookData,canEdit,meta:canEdit?meta:publicMeta},{headers:{'Cache-Control':'private, no-store'}})
   } catch (error: any) {
     console.error('Error getting book:', error)
     return NextResponse.json(
@@ -48,6 +51,7 @@ export async function PATCH(
   try {
     const book = await getBook(params.bookId)
     if (!book) return NextResponse.json({ error: 'Book not found' }, { status: 404 })
+    if(book.ownerId!==visitor(request))return NextResponse.json({error:'Only the creator can edit this book.'},{status:403})
     if (book.isSample) return NextResponse.json({ error: 'Sample books cannot be changed. Make your own to edit it.' }, { status: 403 })
     if (book.status !== 'completed') return NextResponse.json({ error: 'This book is still being made.' }, { status: 409 })
 
@@ -103,8 +107,8 @@ export async function PATCH(
 
     book.meta = meta
     await setBook(book.id, book)
-    const { status, ...bookData } = book
-    return NextResponse.json(bookData)
+    const { status, ownerId, prompts, ...bookData } = book
+    return NextResponse.json({...bookData,canEdit:true})
   } catch (error: any) {
     console.error('Error saving book:', error?.message)
     return NextResponse.json({ error: 'The book could not be saved. Please try again.' }, { status: 500 })

@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getParentSettingsFromSQLite, setParentSettingsInSQLite } from '@/lib/sqlite-storage'
 
-const LOCAL_USER_ID = 'local-user'
+import { visitor } from '@/lib/credits'
+
+export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
   try {
-    const settings = await getParentSettingsFromSQLite(LOCAL_USER_ID)
+    const settings = await getParentSettingsFromSQLite(visitor(request))
     return NextResponse.json({ settings })
   } catch (error: any) {
     console.error('Error getting parent settings:', error)
@@ -19,7 +21,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const settings = await request.json()
-    await setParentSettingsInSQLite(LOCAL_USER_ID, settings)
+    await setParentSettingsInSQLite(visitor(request), settings)
     return NextResponse.json({ success: true })
   } catch (error: any) {
     console.error('Error saving parent settings:', error)

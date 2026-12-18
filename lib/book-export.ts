@@ -74,16 +74,16 @@ function textSize(text: string): string {
 
 const CSS = `
 :root {
-  --navy: rgb(27 29 58);
-  --ink: rgb(20 18 42);
-  --plum: rgb(58 35 64);
-  --cream: rgb(246 231 201);
+  --navy: rgb(11 32 49);
+  --ink: rgb(8 25 41);
+  --plum: rgb(16 44 61);
+  --cream: rgb(255 247 229);
   --cream-dim: rgb(232 214 178);
   --page-ink: rgb(59 42 30);
   --moon: rgb(244 242 236);
-  --dim: rgb(169 165 204);
+  --dim: rgb(180 203 210);
   --line: rgba(244, 242, 236, 0.16);
-  --amber: rgb(224 160 70);
+  --amber: rgb(255 202 67);
   --amber-ink: rgb(36 26 18);
   --serif: 'Fraunces', Georgia, 'Iowan Old Style', 'Times New Roman', serif;
   --ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -118,7 +118,8 @@ img { display: block; }
   justify-content: center;
   text-align: center;
   font-family: var(--serif);
-  line-height: 1.5;
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 .sheet .words p + p { margin-top: 0.5em; }
 .sheet .folio { position: absolute; bottom: 5mm; left: 0; right: 0; text-align: center; font: 500 9pt var(--ui); color: rgba(59, 42, 30, 0.5); }

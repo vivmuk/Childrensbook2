@@ -3,12 +3,12 @@ import { getUserBookSummaries } from '@/lib/storage'
 
 export const dynamic = 'force-dynamic'
 
-const LOCAL_USER_ID = 'local-user'
+import { visitor } from '@/lib/credits'
 
 export async function GET(request: NextRequest) {
   try {
     // Summaries only (cover + metadata, no page images) — keeps the list payload small.
-    const books = await getUserBookSummaries(LOCAL_USER_ID)
+    const books = await getUserBookSummaries(visitor(request))
     return NextResponse.json({ books })
   } catch (error: any) {
     console.error('Error fetching user books:', error)

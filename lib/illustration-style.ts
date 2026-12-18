@@ -231,19 +231,8 @@ export function getStyle(value: string | undefined): IllustrationStyle {
   return byPrompt || ILLUSTRATION_STYLES[0]
 }
 
-/**
- * The model that paints when a parent leaves the picker on Automatic.
- *
- * Grok Imagine is the house painter, and Muse takes over whenever Venice lists
- * it (lib/venice.ts resolveDefaultImageModel reads the live list, because a
- * model's id is Venice's to publish, not ours to guess). Both were chosen by
- * Vivek on 2026-10-22 as the default for every style.
- *
- * A style's own `model` is the specialist measured to win that medium against
- * flux-2-max. It is no longer the default; it is what "Style specialist" in
- * the advanced picker means.
- */
-export const HOUSE_IMAGE_MODEL = 'grok-imagine-image'
+/** Current painter for new books. The historical per-style values are for comparison scripts. */
+export const HOUSE_IMAGE_MODEL = 'muse-image-2'
 
 /** The specialist for a style, or the house painter when it has none. */
 export function styleModel(value: string | undefined): string {
@@ -440,7 +429,7 @@ export function buildSceneWithHeroPrompt(parts: IllustrationParts & { heroName?:
   const name = parts.heroName ? `${parts.heroName}, ` : ''
   return [
     `Paint a brand new, complete, full-page children\u2019s picture book illustration as ${style.medium.split('.')[0].toLowerCase()}.`,
-    `The character in the reference image is the hero of the book (${name}the same character on every page): keep their face, hair, skin tone, body proportions and outfit exactly as in the reference.`,
+    `The reference shows ${name}the cast of this story. Keep every character distinct. Match each face, shape, markings, body proportions and clothing. Never merge the characters.`,
     'Do not copy the reference picture: give the hero a new pose and expression that fits this moment, and paint the whole scene around them. No plain background.',
     parts.cover && parts.title ? coverTitleRule(parts.title) : '',
     parts.cover ? KQ_COVER_RULE : '',

@@ -1,15 +1,32 @@
-import { Pool, type PoolClient, type QueryResult } from 'pg'
+import { mkdirSync } from 'node:fs'
+import type { PGlite } from '@electric-sql/pglite'
+import { Pool } from 'pg'
 
-// Postgres is optional - the app still runs (with the in-memory fallback in
-// lib/sqlite-storage.ts) when DATABASE_URL is not set. Nothing here throws at
-// import time; the pool and schema are created lazily on first use.
+// A single process can keep books locally. Hosted replicas use DATABASE_URL.
+const shared = globalThis as typeof globalThis & { kqDatabase?: PGlite }
+function local() {
+  if (!shared.kqDatabase) {
+    const { PGlite } = require('@electric-sql/pglite') as typeof import('@electric-sql/pglite')
+    const dir = process.env.KQ_DATA_DIR!
+    mkdirSync(dir, { recursive: true })
+    shared.kqDatabase = new PGlite(dir)
+  }
+  return shared.kqDatabase
+}
+type Database = { query: (text: string, params?: any[]) => Promise<{ rows: any[]; rowCount: number | null }> }
+const embedded: Database = {
+  async query(sql, args) {
+    const result = await local().query(sql, args)
+    return { rows: result.rows, rowCount: result.affectedRows || result.rows.length }
+  },
+}
 
 let pool: Pool | null = null
 let schemaReady: Promise<void> | null = null
 
 /** True when a Postgres connection string is configured (Railway sets DATABASE_URL). */
 export function isDatabaseConfigured(): boolean {
-  return !!process.env.DATABASE_URL
+  return !!(process.env.DATABASE_URL || process.env.KQ_DATA_DIR)
 }
 
 function requiresSsl(connectionString: string): boolean {
@@ -20,9 +37,9 @@ function requiresSsl(connectionString: string): boolean {
  * Lazily create the process-wide connection pool. Returns null when no
  * DATABASE_URL is configured so callers can fall back to memory storage.
  */
-export function getPool(): Pool | null {
+export function getPool(): Database | null {
   const connectionString = process.env.DATABASE_URL
-  if (!connectionString) return null
+  if (!connectionString) return process.env.KQ_DATA_DIR ? embedded : null
 
   if (!pool) {
     pool = new Pool({
@@ -45,7 +62,7 @@ export function getPool(): Pool | null {
  * Run a parameterised query against the pool. Values are ALWAYS passed as
  * bind parameters ($1, $2, ...) - never interpolated into the SQL text.
  */
-export async function query(text: string, params: unknown[] = []): Promise<QueryResult<any>> {
+export async function query(text: string, params: unknown[] = []): ReturnType<Database['query']> {
   const p = getPool()
   if (!p) {
     throw new Error('DATABASE_URL is not set; Postgres storage is unavailable')
@@ -55,14 +72,17 @@ export async function query(text: string, params: unknown[] = []): Promise<Query
 }
 
 /** Run a callback inside a transaction on a single pooled client. */
-export async function withTransaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
+export async function withTransaction<T>(
+  fn: (client: { query: (sql: string, params?: any[]) => Promise<unknown> }) => Promise<T>,
+): Promise<T> {
   const p = getPool()
   if (!p) {
     throw new Error('DATABASE_URL is not set; Postgres storage is unavailable')
   }
   await ensureSchema()
 
-  const client = await p.connect()
+  if (p === embedded) return local().transaction((tx) => fn(tx))
+  const client = await pool!.connect()
   try {
     await client.query('BEGIN')
     const result = await fn(client)
@@ -185,6 +205,11 @@ async function createSchema(): Promise<void> {
 
 /** Close the pool (used by scripts/tests, harmless in the server). */
 export async function closePool(): Promise<void> {
+  schemaReady = null
+  if (shared.kqDatabase) {
+    await shared.kqDatabase.close()
+    delete shared.kqDatabase
+  }
   if (pool) {
     const p = pool
     pool = null

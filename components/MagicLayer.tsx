@@ -66,7 +66,7 @@ const FIREFLIES: [number, number, number, number][] = [
 const CALM_FIREFLIES = 4
 
 /** Screens with nothing flying: the print preview prints. */
-const QUIET_ROUTES = [/^\/pdf\//]
+const QUIET_ROUTES = [/^\/pdf\//, /^\/book\//, /^\/share\//, /^\/$/, /^\/generate$/, /^\/video-studio$/]
 
 function Butterfly({ f, extra }: { f: Flight; extra: boolean }) {
   const vars: Record<string, string> = {}

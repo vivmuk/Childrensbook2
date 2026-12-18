@@ -22,9 +22,9 @@ export async function GET(request: NextRequest, { params }: { params: { bookId: 
 
     // The container's Chromium when the Docker image provides one, otherwise
     // the serverless build.
-    const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH || (await chromium.executablePath())
+    const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH || (process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':await chromium.executablePath())
     const browser = await puppeteer.launch({
-      args: chromium.args,
+      args: process.platform==='win32'?[]:chromium.args,
       defaultViewport: { width: 1123, height: 794 },
       executablePath,
       headless: true,

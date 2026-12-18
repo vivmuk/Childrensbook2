@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { recordReadingInSQLite, getReadingStatsFromSQLite } from '@/lib/sqlite-storage'
 
-const LOCAL_USER_ID = 'local-user'
+import { visitor } from '@/lib/credits'
+
+export const dynamic = 'force-dynamic'
 
 export async function POST(request: NextRequest) {
   try {
     const { bookId, durationSeconds = 0, completed = true } = await request.json()
 
-    await recordReadingInSQLite(LOCAL_USER_ID, bookId, durationSeconds, completed)
+    await recordReadingInSQLite(visitor(request), bookId, durationSeconds, completed)
 
     return NextResponse.json({ success: true })
   } catch (error: any) {
@@ -21,7 +23,7 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
-    const stats = await getReadingStatsFromSQLite(LOCAL_USER_ID)
+    const stats = await getReadingStatsFromSQLite(visitor(request))
     return NextResponse.json(stats)
   } catch (error: any) {
     console.error('Error getting reading stats:', error)

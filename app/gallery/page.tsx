@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Icon } from '@/components/Icons'
 import { ILLUSTRATION_STYLES, getStyle, stylePlate } from '@/lib/illustration-style'
-import BottomBar from '@/components/BottomBar'
+import {StationNav} from '@/components/StationNav'
 
 interface GalleryBook {
   id: string
@@ -115,23 +115,10 @@ export default function GalleryPage() {
   }
 
   return (
-    <div className="kq-ground kq-stars-bg kq-has-tabbar relative min-h-screen overflow-x-hidden">
+    <div className="kq-ground kq-stars-bg  relative min-h-screen overflow-x-hidden">
       <div className="relative z-10 flex min-h-screen flex-col">
-        {/* Top bar */}
-        <div className="kq-top-bar">
-          <span className="font-display text-lg text-kq-text">Story Gallery</span>
-          {/* The one amber action on this screen. Sized with a style rule
-              because .kq-btn-primary is full width by default. */}
-          <button
-            onClick={() => router.push('/generate')}
-            className="kq-btn-primary"
-            style={{ width: 'auto', padding: '10px 18px', fontSize: '0.9rem' }}
-          >
-            <Icon name="auto_awesome" size={16} />
-            Create your own
-          </button>
-        </div>
-
+        <StationNav/>
+        <h1 className="station-title text-center mt-9">The reading room</h1>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
           <p className="mx-auto max-w-xl text-center text-sm leading-relaxed text-kq-dim">
             Sample books, painted page by page. Every one was made from a single sentence.
@@ -277,7 +264,7 @@ export default function GalleryPage() {
         </footer>
       </div>
 
-      <BottomBar active="discover" />
+
     </div>
   )
 }

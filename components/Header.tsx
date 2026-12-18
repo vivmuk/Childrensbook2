@@ -10,11 +10,7 @@ interface HeaderProps {
 }
 
 /**
- * The shared top bar for every inner screen.
- *
- * Deliberately quiet: the amber fill belongs to the one main action on the
- * page, so the two shortcuts here are hairline buttons. Icons come from the
- * icon set rather than emoji, which the design rules do not allow in the UI.
+ * Shared back and home controls for inner screens.
  */
 export function Header({ title, showHome = true, showBack = true }: HeaderProps) {
   const router = useRouter()
@@ -49,25 +45,6 @@ export function Header({ title, showHome = true, showBack = true }: HeaderProps)
           </span>
         )}
       </div>
-
-      <nav className="flex items-center gap-2">
-        <button
-          onClick={() => router.push('/video-studio')}
-          className="kq-btn-secondary w-auto px-3 py-2 text-sm"
-          aria-label="Animate a picture"
-        >
-          <Icon name="movie" size={18} />
-          <span className="hidden sm:inline">Animate</span>
-        </button>
-        <button
-          onClick={() => router.push('/library')}
-          className="kq-btn-secondary w-auto px-3 py-2 text-sm"
-          aria-label="My books"
-        >
-          <Icon name="menu_book" size={18} />
-          <span className="hidden sm:inline">Books</span>
-        </button>
-      </nav>
     </header>
   )
 }

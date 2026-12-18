@@ -5,7 +5,8 @@ import { useRouter, useParams } from 'next/navigation'
 import { Icon } from '@/components/Icons'
 import { SongsSheet, type SongJob } from '@/components/reader/SongsSheet'
 import { useReadAloud } from '@/components/reader/useReadAloud'
-import { bookFileName, renderBookHTML } from '@/lib/book-export'
+import {download} from '@/lib/downloads'
+import {Download} from 'lucide-react'
 import { bookSongs, LS_NARRATOR, readApiKey, splitWords, type ClientBook, type ClientSong } from '@/lib/book-client'
 import { NARRATORS, getNarrator } from '@/lib/narrators'
 import { magicBurst, magicBurstAt } from '@/lib/magic'
@@ -271,14 +272,18 @@ export default function BookViewerPage() {
     window.location.href = `mailto:?subject=${subject}&body=${body}`
   }
 
-  const handleDownloadHTML = () => {
-    if (!book) return
-    const html = renderBookHTML(book, { mode: 'reader', includeAudio, baseUrl: window.location.origin })
-    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
-    const a = document.createElement('a')
-    a.href = url; a.download = bookFileName(book.title, 'html')
-    document.body.appendChild(a); a.click(); a.remove()
-    URL.revokeObjectURL(url)
+  const [saving,save]=useState(false)
+  async function exportFile(mode:'zip'|'html'|'txt'){
+    if(!book||saving)return
+    save(true)
+    try{await download(book,mode,includeAudio)}
+    catch{alert('Some files are unavailable. Try again or save the story text.')}
+    finally{save(false)}
+  }
+  function makeClip(){
+    if(!book)return
+    sessionStorage.setItem('clip-draft',JSON.stringify({format:'16:9',prompt:[book.title,...book.pages.map(p=>p.text)].join(' ').slice(0,2000)}))
+    router.push('/video-studio')
   }
 
   const handleAudiobook = async () => {
@@ -410,13 +415,13 @@ export default function BookViewerPage() {
           </div>
           <span className="min-w-0 flex-1 truncate px-1.5 text-center font-display text-base text-kq-text">{book.title}</span>
           <div className="flex items-center gap-1.5">
-            {!book.isSample && (
+            {book.canEdit && (
               <button onClick={() => router.push(`/book/${bookId}/edit`)} className="kq-icon-btn" aria-label="Edit this book in the studio" title="Edit in the studio">
                 <Icon name="edit" size={18} />
               </button>
             )}
-            <button onClick={() => setSheet('share')} className="kq-icon-btn" aria-label="Save or share this book" title="Save or share">
-              <Icon name="share" size={18} />
+            <button onClick={() => setSheet('share')} className="secondary !min-h-0 !p-2 text-sm" aria-label="Save or share this book" title="Save or share">
+              <Download size={18}/> Save
             </button>
           </div>
         </div>
@@ -544,7 +549,8 @@ export default function BookViewerPage() {
             <button onClick={toggleDyslexia} aria-pressed={dyslexiaMode} className={`${TOOL} ${dyslexiaMode ? '!border-kq-amber/50' : ''}`}>
               <Icon name="format_size" size={15} /> Easy Read
             </button>
-            {animKey && picture && !pageVideos[animKey] && !animating && (
+            <button onClick={makeClip} className={TOOL}><Icon name="movie" size={15}/> 30s film</button>
+            {userApiKey && animKey && picture && !pageVideos[animKey] && !animating && (
               <button onClick={() => handleAnimate(animKey, Number(animKey))} className={TOOL}>
                 <Icon name="movie" size={15} /> Animate
               </button>
@@ -615,14 +621,16 @@ export default function BookViewerPage() {
       )}
 
       {sheet === 'share' && (
-        <Sheet title="Save and share" onClose={() => setSheet(null)}>
+        <Sheet title="Downloads and sharing" onClose={() => setSheet(null)}>
           <div className="grid gap-2">
+            <ShareRow icon="download" title={saving?'Packing your files…':'Download everything (.zip)'} note="Offline book, separate illustrations, story text and available audio" disabled={saving} onClick={()=>exportFile('zip')} />
+            <ShareRow icon="menu_book" title="Story text" note="Plain text to copy or edit" onClick={()=>exportFile('txt')} disabled={saving}/>
             <ShareRow icon="share" title="Send a link" note="Anyone with the link can read it" onClick={handleShare} />
             <ShareRow icon="mail" title="Email it" note="Opens your mail app with the link" onClick={handleEmail} />
             <ShareRow icon="picture_as_pdf" title="PDF to print" note="One page per sheet, cover first" onClick={() => router.push(`/pdf/${bookId}`)} />
-            <ShareRow icon="code" title="Web page" note="A flip-through book that works offline" onClick={handleDownloadHTML} />
+            <ShareRow icon="code" title="Web page" note="A flip-through book that works offline" onClick={()=>exportFile('html')} disabled={saving} />
             <label className="flex items-center justify-between gap-3 px-1 text-xs text-kq-dim">
-              Put the narration and songs inside the web page
+              Include available audio in web and ZIP files
               <span
                 className={`kq-toggle shrink-0 ${includeAudio ? 'on' : ''}`}
                 onClick={() => setIncludeAudio(v => !v)}

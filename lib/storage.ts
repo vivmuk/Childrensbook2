@@ -1,3 +1,4 @@
+import { isDatabaseConfigured } from './db'
 import { readFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import {
@@ -159,10 +160,11 @@ export async function setBook(bookId: string, book: Book): Promise<void> {
 
   try {
     await setBookInSQLite(book)
-    console.log(`Stored book ${bookId} in SQLite`)
+    console.log(`Stored book ${bookId}`)
     return
   } catch (error) {
-    console.log('SQLite storage failed, using in-memory fallback')
+    if(isDatabaseConfigured()) throw error
+    console.log('Using in-memory storage')
     inMemoryBooks.set(bookId, book)
     console.log(`Stored book ${bookId} in memory`)
   }

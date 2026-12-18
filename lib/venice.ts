@@ -20,6 +20,14 @@ export async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
+    if (process.env.VENICE_AUTH === 'x402' && url.startsWith(VENICE_BASE + '/')) {
+      const wallet = process.env.VENICE_WALLET_KEY
+      if (!wallet) throw new Error('Wallet not configured')
+      const { createAuthFetch } = await import('venice-x402-client')
+      const clean = new Headers(init.headers)
+      clean.delete('authorization')
+      return await createAuthFetch(wallet)(url,{...init,headers:Object.fromEntries(clean.entries()),signal:controller.signal,redirect:'error'})
+    }
     return await fetch(url, { ...init, signal: controller.signal })
   } finally {
     clearTimeout(timer)
@@ -106,35 +114,12 @@ export async function listModels(type: string, apiKey?: string): Promise<VeniceM
   }
 }
 
-/**
- * The painter used when a parent leaves the model on Automatic.
- *
- * Muse first, when Venice lists it, then Grok Imagine. Muse is matched by name
- * rather than by a hard-coded id because its id was not published when this
- * was written; whichever image model Venice names "Muse" is the one we want.
- */
-export const GROK_IMAGE_MODEL = 'grok-imagine-image'
-export const GROK_EDIT_MODEL = 'grok-imagine-edit'
-
-/** Reference-image models tried in order when a page is painted around the hero. */
-export const EDIT_MODEL_FALLBACKS = [GROK_EDIT_MODEL, 'nano-banana-2-edit', 'qwen-image-2-edit']
-
-export async function resolveDefaultImageModel(apiKey: string): Promise<string> {
-  const models = await listModels('image', apiKey)
-  const muse = models.find((m) => /muse/i.test(m.id) || /muse/i.test(m.name))
-  if (muse) return muse.id
-  const grok = models.find((m) => m.id === GROK_IMAGE_MODEL) || models.find((m) => /grok/i.test(m.id))
-  if (grok) return grok.id
-  return GROK_IMAGE_MODEL
-}
-
-/** The edit model used when Automatic: a Muse edit model if listed, else Grok's. */
-export async function resolveDefaultEditModel(apiKey: string): Promise<string> {
-  const models = await listModels('inpaint', apiKey)
-  const muse = models.find((m) => /muse/i.test(m.id) || /muse/i.test(m.name))
-  if (muse) return muse.id
-  return GROK_EDIT_MODEL
-}
+/** Muse Image 2 uses a separate editing endpoint for reference sheets. */
+export const MUSE_IMAGE = 'muse-image-2'
+export const MUSE_EDIT = 'muse-image-2-edit'
+export const EDIT_MODEL_FALLBACKS = [MUSE_EDIT]
+export async function resolveDefaultImageModel(_key: string) { return MUSE_IMAGE }
+export async function resolveDefaultEditModel(_key: string) { return MUSE_EDIT }
 
 /* ─────────────────────────────── Images ───────────────────────────────── */
 
@@ -172,8 +157,8 @@ export interface GenerateImageOptions {
 export async function generateImage(apiKey: string, opts: GenerateImageOptions): Promise<ImageResult | null> {
   const { prompt, model, width, height, seed, negativePrompt, maxAttempts = 3 } = opts
   let useAspect = /grok|nano-banana|gpt-image|muse|seedream|imagen/i.test(model)
-  let sendNegative = !!negativePrompt
-  let sendTuning = true
+  let sendNegative = model !== MUSE_IMAGE && !!negativePrompt
+  let sendTuning = model !== MUSE_IMAGE
 
   for (let attempt = 1; attempt <= maxAttempts + 2; attempt++) {
     try {
@@ -184,7 +169,8 @@ export async function generateImage(apiKey: string, opts: GenerateImageOptions):
         hide_watermark: true,
         safe_mode: true,
         ...(useAspect ? { aspect_ratio: closestAspect(width, height) } : { width, height }),
-        ...(seed !== undefined ? { seed } : {}),
+        ...(model === MUSE_IMAGE ? {resolution:"1K"} : {}),
+        ...(model !== MUSE_IMAGE && seed !== undefined ? { seed } : {}),
         ...(sendNegative ? { negative_prompt: negativePrompt } : {}),
         ...(sendTuning ? { cfg_scale: 7, steps: 20 } : {}),
       }
@@ -257,7 +243,7 @@ export interface EditImageOptions {
  */
 export async function editImage(apiKey: string, opts: EditImageOptions): Promise<ImageResult | null> {
   const { image, prompt, aspectRatio, maxAttempts = 2 } = opts
-  const models = Array.from(new Set([opts.model || GROK_EDIT_MODEL, ...(opts.fallbacks || [])]))
+  const models = Array.from(new Set([opts.model || MUSE_EDIT, ...(opts.fallbacks || [])]))
   const ref = /^https?:/.test(image) ? image : stripDataUrl(image)
   const aspect = aspectRatio && EDIT_ASPECTS.includes(aspectRatio) ? aspectRatio : undefined
 
@@ -300,7 +286,7 @@ export async function editImage(apiKey: string, opts: EditImageOptions): Promise
 }
 
 /**
- * Compose up to three images. Used to put two saved heroes into one picture,
+ * Compose up to four images. Used to put two saved heroes into one picture,
  * or the hero into an existing page when a parent asks for a change.
  */
 export async function multiEditImage(
@@ -314,9 +300,9 @@ export async function multiEditImage(
         method: 'POST',
         headers: headers(apiKey),
         body: JSON.stringify({
-          modelId: opts.model || GROK_EDIT_MODEL,
+          modelId: opts.model || MUSE_EDIT,
           prompt: opts.prompt,
-          images: opts.images.slice(0, 3).map((i) => (/^https?:/.test(i) ? i : stripDataUrl(i))),
+          images: opts.images.slice(0, 4).map((i) => (/^https?:/.test(i) ? i : stripDataUrl(i))),
           ...(opts.aspectRatio && EDIT_ASPECTS.includes(opts.aspectRatio) ? { aspect_ratio: opts.aspectRatio } : {}),
           output_format: 'webp',
           safe_mode: true,
@@ -356,7 +342,7 @@ export async function upscaleImage(apiKey: string, image: string, scale = 2): Pr
 /* ─────────────────────────────── Text ─────────────────────────────────── */
 
 /** The writers, in the order they are tried. */
-export const STORY_MODELS = ['gemini-3-flash-preview', 'venice-uncensored', 'nvidia-nemotron-3-nano-30b-a3b']
+export const STORY_MODELS = ['claude-sonnet-4-6', 'gemini-3-5-flash']
 
 /** Pulls the first complete JSON object out of a model's answer. */
 export function parseModelJSON(raw: string): any {
@@ -612,5 +598,6 @@ export async function retrieveMusic(
 /** The key a request should use: the parent's own first, then the site's. */
 export function resolveApiKey(userKey?: unknown): string | undefined {
   const k = typeof userKey === 'string' ? userKey.trim() : ''
+  if(process.env.VENICE_AUTH === 'x402') return process.env.VENICE_WALLET_KEY ? 'wallet:server' : undefined
   return k || process.env.VENICE_API_KEY || undefined
 }

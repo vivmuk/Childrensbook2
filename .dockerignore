@@ -32,3 +32,5 @@ venice-openapi.yaml
 *.ps1
 Dockerfile
 .dockerignore
+
+.impeccable/

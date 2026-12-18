@@ -2,13 +2,15 @@ import { isDatabaseConfigured, query, withTransaction } from './db'
 import type { Book, BookPage, TitlePage } from './storage'
 
 // In-memory fallback storage when Postgres isn't configured/available
-const memoryStorage = {
+function createMemory(){return {
   books: new Map<string, any>(),
   pages: new Map<string, any[]>(),
   userLibrary: new Map<string, Map<string, any>>(),
   parentSettings: new Map<string, any>(),
   readingStats: [] as any[],
-}
+}}
+const shared=globalThis as typeof globalThis & {kqMemory?:ReturnType<typeof createMemory>}
+const memoryStorage=shared.kqMemory??=createMemory()
 
 export interface SQLiteBook {
   id: string

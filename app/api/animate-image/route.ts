@@ -6,7 +6,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { bookId, pageIndex, userApiKey } = body
 
-    const apiKey = userApiKey || process.env.VENICE_API_KEY
+    const apiKey = userApiKey
     if (!apiKey) {
       return NextResponse.json(
         { error: 'No API key available. Add your Venice AI API key to animate images.' },
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
       `with soft, magical movement. Keep the art style exactly the same. Add subtle breathing, ` +
       `gentle swaying, sparkles, or light effects appropriate for a children's story.`
 
-    const videoModel = 'grok-imagine-image-to-video'
+    const videoModel = 'muse-video-2-image-to-video'
 
     const queueRes = await fetch('https://api.venice.ai/api/v1/video/queue', {
       method: 'POST',

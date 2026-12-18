@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Icon } from '@/components/Icons'
-import { Header } from '@/components/Header'
+import { StationNav } from '@/components/StationNav'
+import TestAccess from '@/components/TestAccess'
 import { LS_MAGIC, setMagicEnabled } from '@/lib/magic'
 
 interface ReadingStats {
@@ -22,6 +23,7 @@ interface ParentSettings {
 
 export default function ParentDashboardPage() {
   const router = useRouter()
+  const [credits,setCredits]=useState<{book:number;video:number;testing:boolean;testingEnabled:boolean}|null>(null)
   const [stats, setStats] = useState<ReadingStats | null>(null)
   // Floating magic is a setting for this device, kept in the browser.
   const [magicOn, setMagicOn] = useState(true)
@@ -39,6 +41,7 @@ export default function ParentDashboardPage() {
 
   useEffect(() => {
     fetchData()
+    fetch('/api/checkout',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(setCredits).catch(()=>{})
   }, [])
 
   const fetchData = async () => {
@@ -93,9 +96,11 @@ export default function ParentDashboardPage() {
   return (
     <div className="kq-ground kq-stars-bg relative min-h-screen overflow-x-hidden">
       <div className="relative z-10">
-        <Header title="For parents" />
+        <StationNav/>
+        <h1 className="station-title mt-10 text-center">For parents</h1>
 
         <main className="mx-auto max-w-6xl px-4 py-6">
+          {credits?.testingEnabled && <TestAccess active={credits.testing} onChange={testing=>setCredits({...credits,testing})} />}
           {/* Tabs */}
           <div className="mb-6 flex flex-wrap gap-2">
             <button
@@ -146,6 +151,11 @@ export default function ParentDashboardPage() {
                 </div>
               </section>
 
+              {credits&&<section className="kq-card mb-8">
+              <h2 className="mb-2 text-xl">Available on this browser</h2>
+              <p>{credits.book} book {credits.book===1?'credit':'credits'} · {credits.video} video {credits.video===1?'credit':'credits'}</p>
+              <p className="mt-2 text-sm text-kq-dim">The first book is free. Each extra book or 30-second video is a one-time purchase. Keep your browser data to retain access.</p>
+              </section>}
               {/* Recently read */}
               <section className="kq-card mb-6">
                 <h2 className="mb-4 font-display text-xl text-kq-text">Recently read</h2>
@@ -189,7 +199,7 @@ export default function ParentDashboardPage() {
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <h3 className="text-base text-kq-text">Floating magic</h3>
-                    <p className="text-sm text-kq-dim">Butterflies, fireflies and fairy dust across the screens, and sparkles on every tap. On this device only.</p>
+                    <p className="text-sm text-kq-dim">Fireflies while you wait and sparkles when you tap. On this device only.</p>
                   </div>
                   <button
                     onClick={() => { setMagicEnabled(!magicOn); setMagicOn(!magicOn) }}
