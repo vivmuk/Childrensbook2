@@ -126,6 +126,7 @@ export default function MagicLayer() {
     if (!on) return
     const onDown = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return
+      if (e.target instanceof Element && e.target.closest('.platform')) return
       magicBurst(e.clientX, e.clientY)
     }
     window.addEventListener('pointerdown', onDown, { passive: true })

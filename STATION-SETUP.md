@@ -44,4 +44,8 @@ Keep live credentials out of this sandbox configuration. No live products are pr
 
 ## Verification
 
+Railway builds from GitHub `main`. After a merge, check that the successful deployment's commit matches `git rev-parse origin/main`. A manual upload can be replaced by a later build from the connected branch.
+
+Run `node scripts/test-sky.cjs https://kinderquill.up.railway.app` to check the deployed station. Set `PUPPETEER_EXECUTABLE_PATH` if Chrome is installed outside its usual Windows location. The test uses fresh browser profiles, exercises mouse, touch, keyboard and motion controls, and stops at the draft before submitting any generation requests.
+
 `npm test` runs offline tests with generated credentials, simulated Venice responses, signed Stripe events and a temporary local PostgreSQL database. It exercises concurrent free-book claims, duplicate webhook delivery, image references, persistent books, read-only sharing, video ownership and error recovery. It does not prove a real payment or paid inference succeeded.

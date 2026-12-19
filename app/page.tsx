@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { LS_MAGIC, magicAllowed } from '@/lib/magic'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -13,8 +14,11 @@ import {
   ChevronRight,
   ImagePlus,
   RotateCw,
+  CirclePause,
+  CirclePlay,
 } from 'lucide-react'
 import { StationNav } from '@/components/StationNav'
+import { StationSky } from '@/components/StationSky'
 import samples from '@/data/sample-books/index.json'
 
 const slots = [
@@ -75,12 +79,30 @@ export default function Home() {
   const [locked, lock] = useState([false, false, false])
   const [write, toggle] = useState(false)
   const [idea, type] = useState('')
-  function spin(row = -1) {
+  const [moving, setMoving] = useState(false)
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = () => setMoving(magicAllowed())
+    const storage = (e: StorageEvent) => {
+      if (e.key === LS_MAGIC || e.key === null) sync()
+    }
+    sync()
+    media.addEventListener('change', sync)
+    window.addEventListener('kq-magic-change', sync)
+    window.addEventListener('storage', storage)
+    return () => {
+      media.removeEventListener('change', sync)
+      window.removeEventListener('kq-magic-change', sync)
+      window.removeEventListener('storage', storage)
+    }
+  }, [])
+  const swipe = useRef<{ x: number; y: number; swiped: boolean } | null>(null)
+  function spin(row = -1, direction = 1) {
     set(
       picks.map((v, i) =>
         locked[i] || (row >= 0 && i !== row)
           ? v
-          : (v + 1 + (row === -1 ? Math.floor(Math.random() * 8) : 0)) % 9,
+          : (v + direction + 9 + (row === -1 ? Math.floor(Math.random() * 8) : 0)) % 9,
       ),
     )
   }
@@ -94,14 +116,32 @@ export default function Home() {
     <>
       <StationNav />
       <main className="station">
-        <section className="platform">
+        <section className="platform" data-motion={moving ? 'on' : 'off'}>
+          <StationSky
+            picks={picks}
+            labels={labels}
+            names={picks.map((v, i) => slots[i][v])}
+            locked={locked}
+            spin={spin}
+            writing={write}
+            moving={moving}
+          />
           <img className="passenger boy" alt="" src="/story/boy.webp" />
           <img className="passenger girl" alt="" src="/story/girl.webp" />
           <div className="destination">
             <h1>
               Imagination <span>Station</span>
             </h1>
-            <p>Pick a hero, a place and an adventure. We’ll make the book.</p>
+            <p>
+              {write
+                ? 'Tell us what happens in your picture book.'
+                : moving
+                  ? 'Drag the stars. Tap a row to change your story.'
+                  : 'Tap a constellation or a row to change your story.'}
+            </p>
+            <span aria-live="polite" className="sr-only">
+              {write ? '' : seed}
+            </span>
             <div className="board">
               {write ? (
                 <textarea
@@ -120,7 +160,32 @@ export default function Home() {
                       <button
                         className="reel"
                         disabled={locked[i]}
-                        onClick={() => spin(i)}
+                        onPointerDown={(e) => {
+                          if (!e.isPrimary || e.button !== 0) return
+                          e.currentTarget.setPointerCapture(e.pointerId)
+                          swipe.current = { x: e.clientX, y: e.clientY, swiped: false }
+                        }}
+                        onPointerUp={(e) => {
+                          const start = swipe.current
+                          if (!start || !e.isPrimary) return
+                          const dx = e.clientX - start.x
+                          if (Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(e.clientY - start.y)) {
+                            start.swiped = true
+                            spin(i, dx < 0 ? 1 : -1)
+                          }
+                        }}
+                        onPointerCancel={() => {
+                          swipe.current = null
+                        }}
+                        onClick={(e) => {
+                          if (!e.detail || !swipe.current?.swiped) spin(i)
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                            e.preventDefault()
+                            spin(i, e.key === 'ArrowRight' ? 1 : -1)
+                          }
+                        }}
                         aria-label={labels[i] + ': ' + word + '. Tap to change.'}
                       >
                         <img alt="" src={'/story/icon' + (3 * i + (picks[i] % 3)) + '.webp'} />
@@ -184,7 +249,13 @@ export default function Home() {
                 Story chat
               </button>
             </div>
-            <small>First book free · No card needed</small>
+            <div className="platform-foot">
+              <small>First book free · No card needed</small>
+              <button type="button" onClick={() => setMoving(!moving)}>
+                {moving ? <CirclePause size={16} /> : <CirclePlay size={16} />}
+                {moving ? 'Pause magic' : 'Play magic'}
+              </button>
+            </div>
           </div>
         </section>
         <section className="tracks">
