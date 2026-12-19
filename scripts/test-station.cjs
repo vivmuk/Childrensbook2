@@ -184,8 +184,11 @@ async function test() {
   assert.equal((await video.POST(request(retry))).headers.get('content-type'), 'video/mp4')
   const access = route('test-access')
   const checkoutStatus = route('checkout')
-  const password = randomBytes(18).toString('hex')
+  const password = randomBytes(9).toString('base64url').slice(0, 9)
   assert.equal((await access.POST(request({ password }))).status, 403)
+  const tooShort = password.slice(0, 8)
+  process.env.KQ_TEST_PASSWORD = tooShort
+  assert.equal((await access.POST(request({ password: tooShort }))).status, 403)
   process.env.KQ_TEST_PASSWORD = password
   assert.equal((await access.POST(request({ password: 'invalid' }))).status, 403)
   const login = await access.POST(request({ password }))

@@ -7,7 +7,7 @@ const lifetime = 7 * 24 * 60 * 60
 
 function secret() {
   const value = process.env.KQ_TEST_PASSWORD?.trim()
-  return value && value.length >= 12 ? value : undefined
+  return value && value.length >= 9 ? value : undefined
 }
 
 function matches(value: string, expected: string) {

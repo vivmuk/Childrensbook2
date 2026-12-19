@@ -8,7 +8,7 @@ Keep secrets in an ignored `.env.local` or a server secret store. Restart the ap
 
 ## Temporary tester access
 
-On the Railway web service, set the server variable `KQ_TEST_PASSWORD` to a unique random password of at least 12 characters. Apply the change. Leave this variable unset to disable tester access. Never use a public environment variable for the password.
+On the Railway web service, set the server variable `KQ_TEST_PASSWORD` to a unique random password of at least 9 characters. Apply the change. Leave this variable unset to disable tester access. Never use a public environment variable for the password.
 
 Open **Parents → Testing password** and choose **Unlock**. This browser can create books and videos without consuming credits for seven days. Venice still bills the service. **Exit testing** signs out this browser. To revoke access for everyone, remove the variable or replace it with a new password and deploy the change. Already queued jobs can finish.
 
